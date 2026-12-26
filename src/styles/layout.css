@@ -98,7 +98,7 @@ main > #home, main > #skills { scroll-margin-top: 0; }
 .to-top { position: fixed; right: 20px; bottom: 20px; z-index: 40; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s, color 0.25s, border-color 0.25s; }
 .to-top[data-show] { opacity: 1; visibility: visible; }
 
-.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-block: 28px; padding-right: 60px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.95rem; }
+.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 24px; padding-right: 60px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.95rem; }
 
 @media (max-width: 1120px) {
   .nav__links { display: none; }

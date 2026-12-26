@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { X } from 'lucide-react'
+import { ArrowRight, X } from 'lucide-react'
+import { dataProjects, webProjects } from '../data/projects.js'
 import { openProject, useStore } from '../lib/store.js'
 import ProjectArt from './ProjectArt.jsx'
 import ProjectLinks, { Tags } from './ProjectLinks.jsx'
@@ -19,6 +20,8 @@ function Block({ title, children }) {
 
 function CaseStudy({ project, close }) {
   const [shot, setShot] = useState(0)
+  const group = project.tool ? dataProjects : webProjects
+  const next = group[(group.indexOf(project) + 1) % group.length]
   const { title, subtitle, tool, description, images, art, kpis, tech } = project
   return (
     <motion.div className="study" initial="hidden" animate="shown" variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.055, delayChildren: 0.08 } } }}>
@@ -55,6 +58,11 @@ function CaseStudy({ project, close }) {
         <Block title="Analysis and visualisations">{project.analysis}</Block>
         <Block title="Key findings">{project.findings}</Block>
       </div>
+      <button type="button" className="study__next" onClick={() => openProject(next)}>
+        <span>Next project</span>
+        <strong>{next.title}</strong>
+        <ArrowRight size={22} aria-hidden="true" />
+      </button>
     </motion.div>
   )
 }
@@ -70,6 +78,7 @@ export default function ProjectDialog() {
     const el = dialog.current
     if (!el.open) el.showModal()
     el.scrollTop = 0
+    if (!el.contains(document.activeElement)) el.querySelector('button').focus({ preventScroll: true })
     document.documentElement.classList.add('has-dialog')
     return () => document.documentElement.classList.remove('has-dialog')
   }, [project])
