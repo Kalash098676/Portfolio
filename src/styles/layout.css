@@ -1,0 +1,107 @@
+.container { width: min(1240px, 100% - clamp(40px, 8vw, 112px)); margin-inline: auto; }
+.section { padding-block: clamp(100px, 16vh, 180px); }
+.heading { display: grid; gap: 16px; margin-bottom: clamp(36px, 6vh, 60px); }
+
+/* The universe behind the page. The gradients remain if WebGL is unavailable. */
+.space {
+  position: fixed; inset: 0; height: 100lvh; z-index: -1;
+  background:
+    radial-gradient(60% 55% at 80% 18%, rgb(109 40 217 / 0.22), transparent 70%),
+    radial-gradient(50% 50% at 10% 85%, rgb(67 56 202 / 0.16), transparent 70%),
+    linear-gradient(180deg, var(--bg), var(--bg-2) 55%, var(--bg));
+}
+.space canvas { animation: arrive 1.6s ease both; }
+@keyframes arrive { from { filter: brightness(0); } }
+.space[data-dim] canvas { opacity: 0.14 !important; }
+.space[data-explore] { z-index: 1; touch-action: none; cursor: grab; }
+.space[data-explore]:active { cursor: grabbing; }
+.space[data-state='failed']::after {
+  content: ''; position: absolute; right: 8%; top: 24%; width: min(34vw, 420px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, #e9d5ff, #8b5cf6 32%, #4c1d95 60%, #0b0615 82%);
+  box-shadow: 0 0 90px rgb(139 92 246 / 0.4); opacity: 0.5;
+}
+.page { transition: opacity 0.5s, visibility 0.5s; }
+.is-exploring .page { opacity: 0; visibility: hidden; }
+
+/* Panels blur what is behind them. Cards do not, because blur is costly in numbers. */
+.panel, .card {
+  position: relative; border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 26px 60px -30px rgb(0 0 0 / 0.9);
+}
+.panel { background: linear-gradient(155deg, rgb(44 22 88 / 0.8), rgb(11 6 21 / 0.88) 50%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.card { background: linear-gradient(160deg, rgb(44 24 86 / 0.86), rgb(13 8 27 / 0.92) 48%); }
+
+/* Border light that follows the cursor (see useTilt). */
+.glow::before {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 2;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), #e9d5ff, var(--purple) 40%, transparent 75%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0; transition: opacity 0.4s;
+}
+.glow:hover::before, .glow:focus-within::before { opacity: 1; }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px; white-space: nowrap;
+  border-radius: 12px; font-family: var(--display); font-weight: 600; letter-spacing: 0.005em;
+  border: 1px solid rgb(192 132 252 / 0.45); background: rgb(20 11 40 / 0.72);
+  transition: transform 0.35s var(--ease), border-color 0.25s, background-color 0.25s, box-shadow 0.35s;
+}
+.button svg { flex: none; }
+.button:hover { border-color: var(--lilac); transform: translateY(-2px); box-shadow: 0 0 28px -4px rgb(168 85 247 / 0.65); }
+.button:active { transform: scale(0.98); }
+.button--primary { background: var(--lilac); border-color: var(--lilac); color: #17082b; box-shadow: 0 0 34px -6px rgb(168 85 247 / 0.8); }
+.button--primary:hover { background: #d8b4fe; box-shadow: 0 0 46px -2px rgb(168 85 247 / 0.95); }
+.button--small { min-height: 44px; padding: 0 16px; font-size: 0.95rem; border-radius: 10px; }
+.button:disabled { opacity: 0.6; cursor: progress; }
+
+.icon-button, .social a {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 10px;
+  background: rgb(20 11 40 / 0.72); border: 1px solid var(--line); transition: color 0.25s, border-color 0.25s, transform 0.35s var(--ease), box-shadow 0.35s;
+}
+.icon-button:hover, .social a:hover, .icon-button[aria-pressed='true'] { color: var(--lilac); border-color: var(--lilac); }
+.social { display: flex; gap: 12px; }
+.social a:hover { transform: translateY(-3px); box-shadow: 0 0 24px -4px rgb(168 85 247 / 0.8); }
+
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tags li { padding: 4px 11px; border-radius: 7px; font-size: 0.875rem; line-height: 1.5; color: #ded3ff; background: rgb(139 92 246 / 0.16); border: 1px solid rgb(139 92 246 / 0.3); }
+.links { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Navigation */
+.progress { position: fixed; inset: 0 0 auto; height: 3px; z-index: 51; transform: scaleX(0); transform-origin: left; background: linear-gradient(90deg, var(--violet), var(--lilac)); }
+/* Page content fades out here, before it reaches the navbar. */
+.nav-shade {
+  position: fixed; inset: 0 0 auto; height: 112px; z-index: 45; pointer-events: none;
+  background: linear-gradient(var(--bg) 78px, rgb(5 3 10 / 0.72) 90px, rgb(5 3 10 / 0.25) 102px, transparent);
+}
+
+/* Links and keyboard focus stop below the navbar. */
+main > section, #project-list, main :is(a, button, input, textarea) { scroll-margin-top: var(--nav); }
+/* These two fill the screen and already keep their headings below the navbar. */
+main > #home, main > #skills { scroll-margin-top: 0; }
+
+.nav.panel {
+  background: #150b2c; backdrop-filter: none; -webkit-backdrop-filter: none;
+  position: fixed; top: 14px; left: 50%; z-index: 50; translate: -50% 0; width: min(1240px, 100% - 28px); height: 62px; padding: 0 9px 0 16px;
+  display: flex; align-items: center; gap: 14px; border-radius: 16px;
+}
+.nav__brand { display: flex; align-items: center; gap: 11px; min-height: 44px; margin-right: auto; font-family: var(--display); font-weight: 600; font-size: 1.1rem; white-space: nowrap; }
+.nav__links { display: flex; }
+.nav__links a { position: relative; padding: 9px 13px; font-size: 0.97rem; color: var(--muted); white-space: nowrap; transition: color 0.25s; }
+.nav__links a:hover, .nav__links a[aria-current] { color: var(--text); }
+.nav__active { position: absolute; inset: 0; z-index: -1; border-radius: 9px; background: rgb(139 92 246 / 0.26); border: 1px solid rgb(192 132 252 / 0.45); }
+.nav__tools { display: flex; gap: 8px; }
+.nav__menu { display: none; }
+.nav__sheet { position: absolute; top: calc(100% + 8px); left: 0; right: 0; display: grid; padding: 10px; border-radius: 16px; background: #0e0720; border: 1px solid var(--line); box-shadow: 0 30px 60px rgb(0 0 0 / 0.7); }
+.nav__sheet a, .nav__sheet button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 1.05rem; text-align: left; }
+.nav__sheet a[aria-current] { color: var(--text); background: rgb(139 92 246 / 0.24); }
+.nav__sheet button { color: var(--lilac); }
+.to-top { position: fixed; right: 20px; bottom: 20px; z-index: 40; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s, color 0.25s, border-color 0.25s; }
+.to-top[data-show] { opacity: 1; visibility: visible; }
+
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-block: 28px; padding-right: 60px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.95rem; }
+
+@media (max-width: 1120px) {
+  .nav__links { display: none; }
+  .nav__menu { display: grid; }
+}
+@media (max-width: 480px) { .nav__explore { display: none; } }

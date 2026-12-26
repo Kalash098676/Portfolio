@@ -1,272 +1,102 @@
-import React, { useState, useEffect } from 'react';
-import { Menu, X, FileText, Sparkles, ChevronRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowUp, Menu, Orbit, X } from 'lucide-react'
+import { ScrollTrigger } from '../lib/gsap.js'
+import { startExplore, useStore } from '../lib/store.js'
+import { profile } from '../data/portfolio.js'
+import SoundToggle from './SoundToggle.jsx'
 
-export default function Navbar({ activeSection, onOpenResume }) {
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+const LINKS = [
+  ['home', 'Home'],
+  ['about', 'About'],
+  ['skills', 'Skills'],
+  ['projects', 'Projects'],
+  ['analytics', 'Data Analytics'],
+  ['achievements', 'Achievements'],
+  ['contact', 'Contact'],
+]
+
+export default function Navbar() {
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState('home')
+  const [scrolled, setScrolled] = useState(false)
+  const has3D = useStore((s) => s.scene !== 'failed')
+  // The skills stage fills the screen, so the button would cover its controls.
+  const showTop = scrolled && active !== 'skills'
+  const header = useRef(null)
+  const bar = useRef(null)
+  const menuButton = useRef(null)
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 30);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    const triggers = LINKS.map(([id]) =>
+      ScrollTrigger.create({ trigger: `#${id}`, start: 'top 50%', end: 'bottom 50%', onToggle: (t) => t.isActive && setActive(id) }))
+    triggers.push(ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      onUpdate: (t) => {
+        bar.current.style.transform = `scaleX(${t.progress})`
+        setScrolled(t.scroll() > 400)
+      },
+    }))
+    return () => triggers.forEach((t) => t.kill())
+  }, [])
 
-  const navItems = [
-    { name: 'Home', href: '#home' },
-    { name: 'About', href: '#about' },
-    { name: 'Skills', href: '#skills' },
-    { name: 'Projects', href: '#projects' },
-    { name: 'Education', href: '#education' },
-    { name: 'Contact', href: '#contact' },
-  ];
+  useEffect(() => {
+    if (!open) return
+    const close = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        menuButton.current.focus()
+      }
+      if (e.type === 'pointerdown' && !header.current.contains(e.target)) setOpen(false)
+    }
+    window.addEventListener('keydown', close)
+    window.addEventListener('pointerdown', close)
+    return () => {
+      window.removeEventListener('keydown', close)
+      window.removeEventListener('pointerdown', close)
+    }
+  }, [open])
+
+  const links = (place) => LINKS.map(([id, label]) => (
+    <a key={id} href={`#${id}`} aria-current={active === id ? 'location' : undefined} onClick={() => setOpen(false)}>
+      {label}
+      {place === 'bar' && active === id && <motion.span layoutId="nav-active" className="nav__active" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+    </a>
+  ))
 
   return (
-    <header
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: 'var(--nav-height)',
-        zIndex: 999,
-        transition: 'all 0.3s ease',
-        background: scrolled
-          ? 'rgba(7, 7, 12, 0.85)'
-          : 'transparent',
-        backdropFilter: scrolled ? 'blur(16px)' : 'none',
-        WebkitBackdropFilter: scrolled ? 'blur(16px)' : 'none',
-        borderBottom: scrolled
-          ? '1px solid rgba(255, 255, 255, 0.08)'
-          : '1px solid transparent',
-      }}
-    >
-      <div
-        style={{
-          maxWidth: '1240px',
-          margin: '0 auto',
-          padding: '0 24px',
-          height: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        {/* Brand Logo */}
-        <a
-          href="#home"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            textDecoration: 'none',
-          }}
-        >
-          <div
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '12px',
-              background: 'linear-gradient(135deg, #ec4899 0%, #a855f7 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 800,
-              color: '#ffffff',
-              fontSize: '1.2rem',
-              boxShadow: '0 4px 15px rgba(236, 72, 153, 0.4)',
-              fontFamily: 'var(--font-heading)',
-            }}
-          >
-            KT
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span
-              style={{
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 700,
-                fontSize: '1.25rem',
-                color: '#ffffff',
-                letterSpacing: '-0.02em',
-              }}
-            >
-              Kalash<span style={{ color: 'var(--pink-light)' }}>.Tyagi</span>
-            </span>
-            <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', letterSpacing: '0.05em' }}>
-              WEB DEVELOPER & DATA ANALYST
-            </span>
-          </div>
+    <>
+      <span className="nav-shade" aria-hidden="true" />
+      <span ref={bar} className="progress" aria-hidden="true" />
+      <header ref={header} className="nav panel">
+        <a className="nav__brand" href="#home" onClick={() => setOpen(false)}>
+          <img src="/favicon.svg" alt="" width="30" height="30" /> <span>{profile.name}</span>
         </a>
-
-        {/* Desktop Navigation */}
-        <nav
-          className="desktop-nav"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '28px',
-          }}
-        >
-          <ul
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '24px',
-              listStyle: 'none',
-              margin: 0,
-              padding: 0,
-            }}
-          >
-            {navItems.map((item) => {
-              const isActive = activeSection === item.name.toLowerCase();
-              return (
-                <li key={item.name}>
-                  <a
-                    href={item.href}
-                    style={{
-                      textDecoration: 'none',
-                      color: isActive ? 'var(--pink-light)' : 'var(--text-secondary)',
-                      fontWeight: isActive ? 600 : 500,
-                      fontSize: '0.94rem',
-                      transition: 'all 0.2s ease',
-                      position: 'relative',
-                      padding: '6px 0',
-                    }}
-                  >
-                    {item.name}
-                    {isActive && (
-                      <span
-                        style={{
-                          position: 'absolute',
-                          bottom: 0,
-                          left: 0,
-                          right: 0,
-                          height: '2px',
-                          background: 'linear-gradient(90deg, #ec4899, #a855f7)',
-                          borderRadius: '2px',
-                        }}
-                      />
-                    )}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-
-          {/* Resume CTA Button */}
-          <button
-            onClick={onOpenResume}
-            className="btn-outline-pink"
-            style={{
-              padding: '9px 18px',
-              fontSize: '0.88rem',
-              borderRadius: '10px',
-            }}
-          >
-            <FileText size={16} />
-            Resume
-          </button>
-        </nav>
-
-        {/* Mobile Hamburger Toggle */}
-        <button
-          className="mobile-toggle-btn"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label="Toggle Navigation Menu"
-          style={{
-            display: 'none',
-            background: 'rgba(255, 255, 255, 0.05)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            color: '#ffffff',
-            padding: '10px',
-            borderRadius: '10px',
-            cursor: 'pointer',
-          }}
-        >
-          {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
-      </div>
-
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 'var(--nav-height)',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(7, 7, 14, 0.95)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
-            zIndex: 998,
-            display: 'flex',
-            flexDirection: 'column',
-            padding: '30px 24px',
-            gap: '24px',
-            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-          }}
-        >
-          <ul
-            style={{
-              listStyle: 'none',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px',
-            }}
-          >
-            {navItems.map((item) => (
-              <li key={item.name}>
-                <a
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    textDecoration: 'none',
-                    color: activeSection === item.name.toLowerCase() ? 'var(--pink-light)' : 'var(--text-primary)',
-                    fontSize: '1.2rem',
-                    fontWeight: 600,
-                    padding: '12px 16px',
-                    borderRadius: '12px',
-                    background: activeSection === item.name.toLowerCase() ? 'rgba(236, 72, 153, 0.1)' : 'transparent',
-                  }}
-                >
-                  {item.name}
-                  <ChevronRight size={18} opacity={0.6} />
-                </a>
-              </li>
-            ))}
-          </ul>
-
-          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenResume();
-              }}
-              className="btn-primary"
-              style={{ justifyContent: 'center', width: '100%' }}
-            >
-              <FileText size={18} />
-              View & Download Resume
+        <nav className="nav__links" aria-label="Main">{links('bar')}</nav>
+        <div className="nav__tools">
+          {has3D && (
+            <button type="button" className="button button--small nav__explore" onClick={() => startExplore()}>
+              <Orbit size={17} aria-hidden="true" /> Explore
             </button>
-          </div>
+          )}
+          <SoundToggle />
+          <button ref={menuButton} type="button" className="icon-button nav__menu" aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
+            {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          </button>
         </div>
-      )}
-
-      <style>{`
-        @media (max-width: 860px) {
-          .desktop-nav {
-            display: none !important;
-          }
-          .mobile-toggle-btn {
-            display: flex !important;
-          }
-        }
-      `}</style>
-    </header>
-  );
+        <AnimatePresence>
+          {open && (
+            <motion.nav id="mobile-menu" className="nav__sheet" aria-label="Main" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.22 }}>
+              {links('sheet')}
+              {has3D && <button type="button" onClick={() => { setOpen(false); startExplore() }}><Orbit size={18} aria-hidden="true" /> Explore the universe</button>}
+            </motion.nav>
+          )}
+        </AnimatePresence>
+      </header>
+      <a className="icon-button to-top" href="#home" aria-label="Back to top" data-show={showTop || undefined} tabIndex={showTop ? 0 : -1}>
+        <ArrowUp size={20} aria-hidden="true" />
+      </a>
+    </>
+  )
 }
